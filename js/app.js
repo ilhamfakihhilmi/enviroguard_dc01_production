@@ -16,6 +16,13 @@ const heatmapInstance = h337.create({
     }
 });
 
+// ── HELPERS ──────────────────────────────────────
+const calcDewPoint = (t, rh) => {
+    const a = 17.27, b = 237.7;
+    const alpha = ((a * t) / (b + t)) + Math.log(rh / 100.0);
+    return (b * alpha) / (a - alpha);
+};
+
 // ── RACKS ─────────────────────────────────────────
 const floorplan = document.getElementById('floorplan');
 const racks = [];
@@ -36,12 +43,7 @@ function buildRacks() {
     const sx = (W - rmW) / 2 + (isMobile ? 0 : 20);
     const sy = ((H - rmH) / 2) + 15;
 
-    // Magnus-Tetens helper
-    const calcDewPoint = (t, rh) => {
-        const a = 17.27, b = 237.7;
-        const alpha = ((a * t) / (b + t)) + Math.log(rh / 100.0);
-        return (b * alpha) / (a - alpha);
-    };
+
 
     let rackCount = 0;
     for (let r = 0; r < cfg.rows; r++) {
@@ -280,66 +282,106 @@ async function updateData() {
     // ── 1. REAL LIVE FETCH (with simulation fallback) ──
     let isApiLive = false;
     try {
-        const res = await fetch('/api/telemetry');
+        // Try real API first
+        let res = await fetch('/api/telemetry');
+        
+        // Fallback to mock JSON file if API not found (404) or failed
+        if (!res.ok) {
+            res = await fetch('telemetry_mock.json');
+        }
+
         if (res.ok) {
             const data = await res.json();
             if (data.status === "LIVE" && data.racks.length > 0) {
                 isApiLive = true;
+                const now = Date.now() / 1000;
+
                 data.racks.forEach(rx => {
                     const localRack = racks.find(r => r.id === rx.id);
                     if (localRack) {
-                        localRack.tempInlet = parseFloat(rx.tempInlet || localRack.tempInlet);
-                        localRack.tempExhaust = parseFloat(rx.tempExhaust || localRack.tempExhaust);
-                        localRack.humidity = parseFloat(rx.humidity || localRack.humidity);
-                        localRack.dewPoint = parseFloat(rx.dewPoint || localRack.dewPoint);
-                        localRack.power = parseFloat(rx.power || localRack.power);
-                        localRack.current = parseFloat(rx.current || localRack.current);
-                        localRack.capacity = parseFloat(rx.capacity || localRack.capacity);
-                        localRack.airflowPct = parseFloat(rx.airflowPct || localRack.airflowPct);
-                        localRack.airflow = localRack.airflowPct * 3.5;
-                        localRack.fanSpeed = parseFloat(rx.fanSpeed || localRack.fanSpeed);
+                        // Apply slight real-time drift on top of mock data to keep it 'alive'
+                        const drift = Math.sin(now / 5 + localRack.id.charCodeAt(0)) * 0.2;
+                        
+                        localRack.tempInlet = parseFloat(rx.tempInlet) + drift;
+                        localRack.tempExhaust = parseFloat(rx.tempExhaust) + (drift * 1.5);
+                        localRack.humidity = parseFloat(rx.humidity) + (drift * 0.5);
+                        localRack.power = parseFloat(rx.power) + (drift * 0.01);
+                        localRack.current = (localRack.power * 1000) / 230;
+                        localRack.capacity = parseFloat(rx.capacity);
+                        localRack.airflowPct = parseFloat(rx.airflowPct);
+                        localRack.airflow = localRack.airflowPct * 12; // Mock CFM conversion
+                        localRack.fanSpeed = parseFloat(rx.fanSpeed);
+                        localRack.dewPoint = calcDewPoint(localRack.tempInlet, localRack.humidity);
                     }
                 });
+
+                // Update PACs from JSON if available
+                if (data.pacs) {
+                    data.pacs.forEach((px, i) => {
+                        const lp = pacs[i];
+                        if (lp) {
+                            lp.supply = px.supply;
+                            lp.return = px.return;
+                            lp.speed = px.speed;
+                            lp.output = px.output;
+                            lp.mode = px.mode;
+                        }
+                    });
+                }
             }
         }
     } catch (e) {
-        // Fallback to simulation below if API fails
+        console.warn("API and Mock JSON both failed, entering standalone simulation mode.");
     }
 
-    // ── 2. RANDOM SIMULATION (only if API is not live) ──
+    // ── 2. REALISTIC DATA CENTER SIMULATION (only if API is not live) ──
     if (!isApiLive) {
+        const now = Date.now() / 1000;
+        
         racks.forEach(rack => {
-            // Initialize with base values if first time
+            // Deterministic base values based on Rack ID
+            const rackHash = rack.id.split('').reduce((a, b) => (a << 5) - a + b.charCodeAt(0), 0);
+            const isHighLoad = (rackHash % 7 === 0); // Some racks are naturally busier
+            
             if (rack.tempExhaust === 0) {
-                const isA = rack.zone === 'A';
-                rack.tempInlet = 19 + Math.random() * 4;
-                rack.tempExhaust = 26 + Math.random() * 8;
-                // Add some "hot spots"
-                if ((isA && rack.id.includes('4')) || (!isA && rack.id.includes('R'))) {
-                    rack.tempExhaust += 12 + Math.random() * 10;
-                }
-                rack.humidity = 40 + Math.random() * 15;
-                rack.dewPoint = 9 + Math.random() * 3;
-                rack.power = 2 + Math.random() * 6;
-                rack.airflowPct = 60 + Math.random() * 30;
-                rack.fanSpeed = 50 + Math.random() * 40;
-            } else {
-                // Subtle fluctuations
-                rack.tempInlet += (Math.random() - 0.5) * 0.2;
-                rack.tempExhaust += (Math.random() - 0.5) * 0.4;
-                rack.power += (Math.random() - 0.5) * 0.05;
-                rack.airflowPct = Math.max(0, Math.min(100, rack.airflowPct + (Math.random() - 0.5) * 2));
-                rack.fanSpeed = Math.max(0, Math.min(100, rack.fanSpeed + (Math.random() - 0.5) * 1));
+                // Initial State
+                rack.baseInlet = 19 + (rackHash % 4);
+                rack.power = isHighLoad ? (5 + Math.random() * 3) : (1.5 + Math.random() * 2);
+                rack.humidity = 45 + (rackHash % 10);
+                rack.airflowPct = 70 + (rackHash % 20);
             }
-            rack.airflow = (rack.airflowPct / 100) * 1200; // Mock CFM
+
+            // Real-time drifting (fluctuations)
+            const drift = Math.sin(now / 10 + rackHash) * 0.5;
+            rack.tempInlet = rack.baseInlet + drift;
+            
+            // Exhaust is a function of (Inlet + PowerLoad / Airflow)
+            const heatCoefficient = (rack.power * 2.5) / (rack.airflowPct / 100);
+            rack.tempExhaust = rack.tempInlet + heatCoefficient + (Math.random() * 0.5);
+            
+            // Power fluctuations
+            rack.power = Math.max(0.5, rack.power + (Math.random() - 0.5) * 0.02);
+            rack.current = (rack.power * 1000) / 230; // Amps at 230V
+            rack.capacity = (rack.power / 12) * 100; // Assume 12kW Max per rack
+            
+            // Humidity & Dew Point
+            rack.humidity = Math.max(30, Math.min(60, rack.humidity + (Math.random() - 0.5) * 0.1));
+            rack.dewPoint = calcDewPoint(rack.tempInlet, rack.humidity);
         });
 
-        // Simulating PAC units
-        pacs.forEach(p => {
-            p.speed = 40 + Math.random() * 40;
-            p.output = (p.speed / 100) * 180 + (Math.random() * 10);
-            p.supply = 18 + (Math.random() * 2);
-            p.return = p.supply + 8 + (Math.random() * 4);
+        // Simulating PAC units connected to room heat
+        const avgRoomTemp = racks.reduce((a, b) => a + b.tempExhaust, 0) / racks.length;
+        pacs.forEach((p, i) => {
+            const isStandby = p.mode === 'Standby';
+            if (isStandby) {
+                p.speed = 0; p.output = 0; p.supply = 22; p.return = 22.5;
+            } else {
+                p.speed = 45 + (avgRoomTemp - 30) * 2 + (Math.random() * 5);
+                p.speed = Math.max(30, Math.min(100, p.speed));
+                p.output = (p.speed / 100) * 150; // kW cooling
+                p.supply = 16 + (Math.sin(now / 60 + i) * 0.5);
+                p.return = p.supply + (avgRoomTemp - p.supply) * 0.8;
+            }
         });
     }
 
@@ -497,8 +539,8 @@ function focusRack(rack) {
     const targetY = rect.height / 2;
     
     // Animate to center the rack
-    mapState.x = targetX - (rack.cx * mapState.scale);
-    mapState.y = targetY - (rack.cy * mapState.scale);
+    thermalMapState.x = targetX - (rack.cx * thermalMapState.scale);
+    thermalMapState.y = targetY - (rack.cy * thermalMapState.scale);
     updateMapTransform();
 }
 
@@ -671,89 +713,89 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 // ── ZOOM & PAN ────────────────────────────────────
-let mapState = {
-    scale: 0.65,
-    x: 80,
-    y: 40,
-    isDragging: false,
-    startX: 0,
-    startY: 0
-};
+let thermalMapState = { scale: 0.65, x: 80, y: 40, isDragging: false, startX: 0, startY: 0 };
+let inventoryMapState = { scale: 1.0, x: 20, y: 20, isDragging: false, startX: 0, startY: 0 };
 
 function updateMapTransform() {
     const area = document.querySelector('.heatmap-scroll-area');
-    if (area) area.style.transform = `translate(${mapState.x}px, ${mapState.y}px) scale(${mapState.scale})`;
+    if (area) area.style.transform = `translate(${thermalMapState.x}px, ${thermalMapState.y}px) scale(${thermalMapState.scale})`;
+}
+
+function updateInvTransform() {
+    const area = document.querySelector('.inv-floorplan-wrapper');
+    if (area) area.style.transform = `translate(${inventoryMapState.x}px, ${inventoryMapState.y}px) scale(${inventoryMapState.scale})`;
 }
 
 window.zoomMap = function(dir) {
     const viewport = document.querySelector('.heatmap-viewport');
     if (!viewport) return;
-    
     const delta = dir > 0 ? 0.15 : -0.15;
-    const newScale = Math.min(Math.max(0.4, mapState.scale + delta), 3.0);
-    
-    // Zoom towards center of viewport
+    const newScale = Math.min(Math.max(0.4, thermalMapState.scale + delta), 3.0);
     const rect = viewport.getBoundingClientRect();
-    const mx = rect.width / 2;
-    const my = rect.height / 2;
-    
-    const wx = (mx - mapState.x) / mapState.scale;
-    const wy = (my - mapState.y) / mapState.scale;
-    
-    mapState.x = mx - wx * newScale;
-    mapState.y = my - wy * newScale;
-    mapState.scale = newScale;
+    const mx = rect.width / 2, my = rect.height / 2;
+    const wx = (mx - thermalMapState.x) / thermalMapState.scale;
+    const wy = (my - thermalMapState.y) / thermalMapState.scale;
+    thermalMapState.x = mx - wx * newScale;
+    thermalMapState.y = my - wy * newScale;
+    thermalMapState.scale = newScale;
     updateMapTransform();
 };
 
 window.resetMap = function() {
-    mapState.scale = 0.85;
-    mapState.x = 50;
-    mapState.y = 20;
+    thermalMapState.scale = 0.85;
+    thermalMapState.x = 50;
+    thermalMapState.y = 20;
     updateMapTransform();
 };
 
 function initZoomPan() {
-    const viewport = document.querySelector('.heatmap-viewport');
-    if (!viewport) return;
+    const hv = document.querySelector('.heatmap-viewport');
+    const iv = document.querySelector('.inv-floorplan'); // This will exist after renderInventory
 
-    viewport.onwheel = e => {
-        e.preventDefault();
-        const delta = e.deltaY > 0 ? -0.08 : 0.08;
-        const newScale = Math.min(Math.max(0.4, mapState.scale + delta), 3.0);
-        
-        const rect = viewport.getBoundingClientRect();
-        const mx = e.clientX - rect.left;
-        const my = e.clientY - rect.top;
-        
-        const wx = (mx - mapState.x) / mapState.scale;
-        const wy = (my - mapState.y) / mapState.scale;
-        
-        mapState.x = mx - wx * newScale;
-        mapState.y = my - wy * newScale;
-        mapState.scale = newScale;
-        updateMapTransform();
+    const setup = (viewport, state, updateFn) => {
+        if (!viewport) return;
+        viewport.onwheel = e => {
+            if (!document.getElementById('view-thermal-map').classList.contains('active') && 
+                !document.getElementById('view-rack-inventory').classList.contains('active')) return;
+            e.preventDefault();
+            const delta = e.deltaY > 0 ? -0.1 : 0.1;
+            const newScale = Math.min(Math.max(0.4, state.scale + delta), 4.0);
+            const rect = viewport.getBoundingClientRect();
+            const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+            const wx = (mx - state.x) / state.scale, wy = (my - state.y) / state.scale;
+            state.x = mx - wx * newScale; state.y = my - wy * newScale;
+            state.scale = newScale; updateFn();
+        };
+        viewport.onmousedown = e => {
+            if (e.button !== 0) return;
+            state.isDragging = true;
+            state.startX = e.clientX - state.x;
+            state.startY = e.clientY - state.y;
+            viewport.style.cursor = 'grabbing';
+        };
     };
 
-    viewport.onmousedown = e => {
-        if (e.button !== 0) return;
-        mapState.isDragging = true;
-        mapState.startX = e.clientX - mapState.x;
-        mapState.startY = e.clientY - mapState.y;
-    };
-
+    setup(hv, thermalMapState, updateMapTransform);
+    
     window.onmousemove = e => {
-        if (!mapState.isDragging) return;
-        mapState.x = e.clientX - mapState.startX;
-        mapState.y = e.clientY - mapState.startY;
-        updateMapTransform();
+        if (thermalMapState.isDragging) {
+            thermalMapState.x = e.clientX - thermalMapState.startX;
+            thermalMapState.y = e.clientY - thermalMapState.startY;
+            updateMapTransform();
+        }
+        if (inventoryMapState.isDragging) {
+            inventoryMapState.x = e.clientX - inventoryMapState.startX;
+            inventoryMapState.y = e.clientY - inventoryMapState.startY;
+            updateInvTransform();
+        }
     };
-
     window.onmouseup = () => {
-        mapState.isDragging = false;
+        thermalMapState.isDragging = false;
+        inventoryMapState.isDragging = false;
+        if (hv) hv.style.cursor = 'grab';
+        const iv = document.querySelector('.inv-floorplan');
+        if (iv) iv.style.cursor = 'grab';
     };
-
-    updateMapTransform();
 }
 
 // Mock Environmental Sensor View
@@ -1080,31 +1122,50 @@ let activeInvRack = null;
 function renderElevation(rack) {
     if (!rack) return `<div style="display:flex; height:100%; align-items:center; justify-content:center; color:var(--text-3); font-size:12px;">Select a rack from the floorplan</div>`;
     
-    // Hash deterministically to keep rack layout sticky per ID
     const seed = rack.id.charCodeAt(0) + rack.id.charCodeAt(1)*2 + rack.id.charCodeAt(4)*3;
     let html = '';
+    let occupiedU = 0;
     
     // 42U slots
-    for (let u = 1; u <= 42; u++) {
+    for (let u = 42; u >= 1; u--) { // Standard industry view is top-down (42 down to 1)
         let content = '';
-        let deviceHtml = '';
         
-        // Pseudo-randomly place devices
         if (u === 41 || u === 42) {
             content = `<div class="u-device switch" onclick="openAssetModal('switch', 'Cisco', 'Nexus 3048', '48x 1G / 4x 10G SFP+')">ToR Switch</div>`;
-            if (u === 42) { content = `<div class="u-device switch" onclick="openAssetModal('switch', 'Cisco', 'Nexus 3048', '48x 1G / 4x 10G SFP+ (Redundant)')">ToR Switch (Standby)</div>`; }
+            occupiedU++;
         } else if (u % 4 === 0 && ((u + seed) % 3 === 0) && u < 38) {
             content = `<div class="u-device server" onclick="openAssetModal('server', 'Quantum Systems', 'R-2400 DB Node', 'Dual Epyc, 512GB RAM, 4TB NVMe')">DB Node [2U]</div>`;
-            u++; // Skip next U since it's a 2U server
             html += `<div class="u-slot"><span>${u}</span>${content}</div>`;
-            content = ''; 
+            u--;
+            html += `<div class="u-slot no-num">${u}</div>`;
+            occupiedU += 2;
+            continue;
         } else if (u % 3 === 0 && ((u + seed) % 2 === 0) && u < 38) {
             content = `<div class="u-device server" onclick="openAssetModal('server', 'Dell', 'PowerEdge R640', 'Dual Xeon, 256GB RAM, 1TB NVMe')">Compute Node [1U]</div>`;
+            occupiedU++;
         }
 
         html += `<div class="u-slot"><span>${u}</span>${content}</div>`;
     }
-    return html;
+    
+    // Prefix with a summary card
+    const summaryHeader = `
+    <div style="display:flex; gap:12px; padding:15px; background:var(--bg-raised); border-bottom:1px solid var(--border-strong); margin-bottom:12px;">
+        <div style="flex:1; text-align:center;">
+            <div style="font-size:10px; color:var(--text-3); text-transform:uppercase;">Occupied</div>
+            <div style="font-size:18px; font-weight:bold; color:var(--accent);">${occupiedU} U</div>
+        </div>
+        <div style="flex:1; text-align:center;">
+            <div style="font-size:10px; color:var(--text-3); text-transform:uppercase;">Free Space</div>
+            <div style="font-size:18px; font-weight:bold; color:var(--info);">${42 - occupiedU} U</div>
+        </div>
+        <div style="flex:1; text-align:center;">
+            <div style="font-size:10px; color:var(--text-3); text-transform:uppercase;">Weight</div>
+            <div style="font-size:18px; font-weight:bold; color:var(--text-1);">${(occupiedU * 8.5).toFixed(0)} kg</div>
+        </div>
+    </div>`;
+    
+    return summaryHeader + html;
 }
 
 function renderInventory() {
@@ -1121,29 +1182,89 @@ function renderInventory() {
         floorplanHtml += `<div class="inv-rack ${isActive ? 'active' : ''}" 
             style="left:${r.cx - 24}px; top:${r.cy - 12}px; width:48px; height:24px;"
             onclick="activeInvRack = racks.find(x => x.id === '${r.id}'); renderInventory();">
-            ${r.id.split('-')[1]}
+            ${r.id.replace('3.0', '')}
         </div>`;
     });
 
     el.innerHTML = `
     <div class="inv-container">
         <!-- Floorplan Map -->
-        <div class="inv-floorplan">
-            <h3 style="position:absolute; top:16px; left:16px; font-size:14px; z-index:10; background:rgba(10,13,18,0.8); padding:4px 8px; border-radius:4px;">Row / Position Selector</h3>
-            ${floorplanHtml}
+        <div class="inv-floorplan" style="cursor:grab;">
+            <div class="inv-floorplan-wrapper" style="transform-origin:0 0; transition: transform 0.1s ease-out; will-change: transform;">
+                <div class="inv-aisle-label cold" style="top:50px;">COLD AISLE AREA</div>
+                <div class="inv-aisle-label hot" style="top:190px;">HOT AISLE AREA (EXHAUST)</div>
+                <div class="inv-aisle-label cold" style="bottom:60px;">COLD AISLE AREA</div>
+                
+                <h3 style="position:absolute; top:12px; left:12px; font-size:12px; z-index:10; background:rgba(0,0,0,0.4); padding:4px 10px; border-radius:4px; color:var(--text-3); border:1px solid var(--border);">
+                    DC01 GANDUL - POSITION SELECTOR
+                </h3>
+                ${floorplanHtml}
+            </div>
+            
+            <!-- Context Control Buttons for Inventory -->
+            <div class="map-controls">
+                <button class="mctrl-btn" onclick="zoomInv(1)" title="Zoom In">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                </button>
+                <button class="mctrl-btn" onclick="zoomInv(-1)" title="Zoom Out">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                </button>
+            </div>
         </div>
         
         <!-- Elevation Panel -->
         <div class="inv-elevation-panel">
-        <div class="inv-elevation-header" style="font-size:18px; padding:20px;">
-                Rack Elevation: <span style="color:var(--info); font-family:'IBM Plex Mono'; font-size:20px; font-weight:bold;">${activeInvRack ? activeInvRack.id : 'None'}</span>
+            <div class="inv-elevation-header">
+                Rack ID: <span>${activeInvRack ? activeInvRack.id : 'None'}</span>
             </div>
             <div class="inv-elevation-body">
                 ${renderElevation(activeInvRack)}
             </div>
         </div>
     </div>`;
+
+    // Re-initialize Zoom/Pan listeners for the newly injected DOM
+    const iv = document.querySelector('.inv-floorplan');
+    const setup = (viewport, state, updateFn) => {
+        viewport.onwheel = e => {
+            e.preventDefault();
+            const delta = e.deltaY > 0 ? -0.1 : 0.1;
+            const newScale = Math.min(Math.max(0.4, state.scale + delta), 4.0);
+            const rect = viewport.getBoundingClientRect();
+            const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+            const wx = (mx - state.x) / state.scale, wy = (my - state.y) / state.scale;
+            state.x = mx - wx * newScale; state.y = my - wy * newScale;
+            state.scale = newScale; updateFn();
+        };
+        viewport.onmousedown = e => {
+            if (e.button !== 0) return;
+            state.isDragging = true;
+            state.startX = e.clientX - state.x;
+            state.startY = e.clientY - state.y;
+            viewport.style.cursor = 'grabbing';
+        };
+    };
+    if (iv) {
+        setup(iv, inventoryMapState, updateInvTransform);
+        updateInvTransform();
+    }
 }
+
+window.zoomInv = function(dir) {
+    const viewport = document.querySelector('.inv-floorplan');
+    if (!viewport) return;
+    const delta = dir > 0 ? 0.2 : -0.2;
+    const newScale = Math.min(Math.max(0.4, inventoryMapState.scale + delta), 4.0);
+    const rect = viewport.getBoundingClientRect();
+    const mx = rect.width / 2, my = rect.height / 2;
+    const wx = (mx - inventoryMapState.x) / inventoryMapState.scale;
+    const wy = (my - inventoryMapState.y) / inventoryMapState.scale;
+    inventoryMapState.x = mx - wx * newScale;
+    inventoryMapState.y = my - wy * newScale;
+    inventoryMapState.scale = newScale;
+    updateInvTransform();
+};
+
 
 function renderNetwork() {
     const el = document.getElementById('network-content');
@@ -1292,13 +1413,14 @@ function renderAudit() {
                 <tr><th style="padding:12px 18px;">Timestamp</th><th style="padding:12px 18px;">User Identity</th><th style="padding:12px 18px;">Action / Transaction</th><th style="padding:12px 18px;">Source IP Address</th></tr>
             </thead><tbody>`;
     const logs = [
-        {u:'System', a:'Automated Config DB backup completed', ip:'localhost'},
-        {u:'dc_admin', a:'Logged in successfully via SSO', ip:'10.0.5.22'},
-        {u:'API_Service', a:'Synced 40 rack sensors endpoints from NetBotz Gateway', ip:'192.168.10.5'},
-        {u:'net_admin', a:'Modified SNMP v3 credentials globally', ip:'10.0.8.11'},
-        {u:'dc_admin', a:'Acknowledged CRITICAL alarm on Rack A4-C', ip:'10.0.5.22'},
-        {u:'System', a:'Health check: PDU Firmware synchronizer started', ip:'localhost'},
-        {u:'sec_ops', a:'Failed login attempt via SSH', ip:'172.16.0.45'}
+        {u:'BMS_System', a:'Security door "DC01-Main" opened by RFID [ID: 9942]', ip:'10.14.20.1'},
+        {u:'dc_admin', a:'PDU A/B threshold modified for Rack 3.01D', ip:'10.14.20.66'},
+        {u:'System', a:'Automated InfluxDB retention policy cleanup completed', ip:'localhost'},
+        {u:'Telegraf', a:'High SNMP latency (450ms) detected on subnet 192.168.3.x', ip:'192.168.3.10'},
+        {u:'dc_admin', a:'Requested manual override on PAC-3.1 fan speed', ip:'10.14.20.66'},
+        {u:'Network_Bot', a:'ToR Switch "Nexus-A01" link aggregation (LACP) state: UP', ip:'192.168.3.50'},
+        {u:'System', a:'Telegraf configuration reloaded successfully', ip:'localhost'},
+        {u:'sec_ops', a:'Failed SSH login attempt from unauthorized subnet', ip:'172.16.4.15'}
     ];
     logs.forEach((l, i) => {
         const d = new Date(Date.now() - (i * 2400000 + Math.random()*100000));
