@@ -1,0 +1,90 @@
+sensor_id,sensor_name,device_type,coord_x,coord_y,rack_elevation,zone,aisle,row,rack_number,svg_element_id
+192.168.3.11,Dev-PAC 3.1,pac,100,100,rack,ZONE-X,unknown,X,00,PAC 3.1
+192.168.3.12,Dev-PAC 3.2,pac,100,100,rack,ZONE-X,unknown,X,00,PAC 3.2
+192.168.3.13,Dev-PAC 3.3,pac,100,100,rack,ZONE-X,unknown,X,00,PAC 3.3
+192.168.3.14,Dev-PAC 3.4,pac,100,100,rack,ZONE-X,unknown,X,00,PAC 3.4
+192.168.3.20,Dev-UPS 3.1A,ups,100,100,rack,ZONE-X,unknown,X,00,UPS 3.1A
+192.168.3.21,Dev-UPS 3.2A,ups,100,100,rack,ZONE-X,unknown,X,00,UPS 3.2A
+192.168.3.22,Dev-UPS 3.1B,ups,100,100,rack,ZONE-X,unknown,X,00,UPS 3.1B
+192.168.3.23,Dev-UPS 3.2B,ups,100,100,rack,ZONE-X,unknown,X,00,UPS 3.2B
+192.168.3.24,Dev-UPS 4.1 Electronic,ups,100,100,rack,ZONE-X,unknown,X,00,UPS 4.1 Electronic
+192.168.3.25,Dev-UPS 4.2 SOC,ups,100,100,rack,ZONE-X,unknown,X,00,UPS 4.2 SOC
+192.168.3.30,Dev-EGX DPM,ups,100,100,rack,ZONE-X,unknown,X,00,EGX DPM
+192.168.3.76,Dev-MMR A.3.1,ups,100,100,rack,ZONE-X,unknown,X,00,MMR A.3.1
+192.168.3.76,Dev-MMR A.3.2,ups,100,100,rack,ZONE-X,unknown,X,00,MMR A.3.2
+192.168.3.77,Dev-MMR A.3.3,ups,100,100,rack,ZONE-X,unknown,X,00,MMR A.3.3
+192.168.3.78,Dev-MMR B.3.1,ups,100,100,rack,ZONE-X,unknown,X,00,MMR B.3.1
+192.168.3.78,Dev-MMR B.3.2,ups,100,100,rack,ZONE-X,unknown,X,00,MMR B.3.2
+192.168.3.79,Dev-MMR B.3.3,ups,100,100,rack,ZONE-X,unknown,X,00,MMR B.3.3
+192.168.3.40,Dev-3.01A,pdu,100,100,rack,ZONE-X,unknown,X,00,3.01A
+192.168.3.40,Dev-3.01B,pdu,100,100,rack,ZONE-X,unknown,X,00,3.01B
+192.168.3.41,Dev-3.01C,pdu,100,100,rack,ZONE-X,unknown,X,00,3.01C
+192.168.3.41,Dev-3.01D,pdu,100,100,rack,ZONE-X,unknown,X,00,3.01D
+192.168.3.42,Dev-3.01E,pdu,100,100,rack,ZONE-X,unknown,X,00,3.01E
+192.168.3.42,Dev-3.01F,pdu,100,100,rack,ZONE-X,unknown,X,00,3.01F
+192.168.3.43,Dev-3.01G,pdu,100,100,rack,ZONE-X,unknown,X,00,3.01G
+192.168.3.43,Dev-3.01H,pdu,100,100,rack,ZONE-X,unknown,X,00,3.01H
+192.168.3.44,Dev-3.01I,pdu,100,100,rack,ZONE-X,unknown,X,00,3.01I
+192.168.3.44,Dev-3.01J,pdu,100,100,rack,ZONE-X,unknown,X,00,3.01J
+192.168.3.45,Dev-3.01K,pdu,100,100,rack,ZONE-X,unknown,X,00,3.01K
+192.168.3.45,Dev-3.01L,pdu,100,100,rack,ZONE-X,unknown,X,00,3.01L
+192.168.3.46,Dev-3.01M,pdu,100,100,rack,ZONE-X,unknown,X,00,3.01M
+192.168.3.46,Dev-3.01N,pdu,100,100,rack,ZONE-X,unknown,X,00,3.01N
+192.168.3.47,Dev-3.01O,pdu,100,100,rack,ZONE-X,unknown,X,00,3.01O
+192.168.3.47,Dev-3.01P,pdu,100,100,rack,ZONE-X,unknown,X,00,3.01P
+192.168.3.48,Dev-3.01Q,pdu,100,100,rack,ZONE-X,unknown,X,00,3.01Q
+192.168.3.48,Dev-3.01R,pdu,100,100,rack,ZONE-X,unknown,X,00,3.01R
+192.168.3.49,Dev-3.02A,pdu,100,100,rack,ZONE-X,unknown,X,00,3.02A
+192.168.3.49,Dev-3.02B,pdu,100,100,rack,ZONE-X,unknown,X,00,3.02B
+192.168.3.50,Dev-3.02C,pdu,100,100,rack,ZONE-X,unknown,X,00,3.02C
+192.168.3.50,Dev-3.02D,pdu,100,100,rack,ZONE-X,unknown,X,00,3.02D
+192.168.3.51,Dev-3.02E,pdu,100,100,rack,ZONE-X,unknown,X,00,3.02E
+192.168.3.51,Dev-3.02F,pdu,100,100,rack,ZONE-X,unknown,X,00,3.02F
+192.168.3.52,Dev-3.02G,pdu,100,100,rack,ZONE-X,unknown,X,00,3.02G
+192.168.3.52,Dev-3.02H,pdu,100,100,rack,ZONE-X,unknown,X,00,3.02H
+192.168.3.53,Dev-3.02I,pdu,100,100,rack,ZONE-X,unknown,X,00,3.02I
+192.168.3.53,Dev-3.02J,pdu,100,100,rack,ZONE-X,unknown,X,00,3.02J
+192.168.3.54,Dev-3.02K,pdu,100,100,rack,ZONE-X,unknown,X,00,3.02K
+192.168.3.54,Dev-3.02L,pdu,100,100,rack,ZONE-X,unknown,X,00,3.02L
+192.168.3.55,Dev-3.02M,pdu,100,100,rack,ZONE-X,unknown,X,00,3.02M
+192.168.3.55,Dev-3.02N,pdu,100,100,rack,ZONE-X,unknown,X,00,3.02N
+192.168.3.56,Dev-3.02O,pdu,100,100,rack,ZONE-X,unknown,X,00,3.02O
+192.168.3.56,Dev-3.02P,pdu,100,100,rack,ZONE-X,unknown,X,00,3.02P
+192.168.3.57,Dev-3.02Q,pdu,100,100,rack,ZONE-X,unknown,X,00,3.02Q
+192.168.3.57,Dev-3.02R,pdu,100,100,rack,ZONE-X,unknown,X,00,3.02R
+192.168.3.58,Dev-3.03A,pdu,100,100,rack,ZONE-X,unknown,X,00,3.03A
+192.168.3.58,Dev-3.03B,pdu,100,100,rack,ZONE-X,unknown,X,00,3.03B
+192.168.3.59,Dev-3.03C,pdu,100,100,rack,ZONE-X,unknown,X,00,3.03C
+192.168.3.59,Dev-3.03D,pdu,100,100,rack,ZONE-X,unknown,X,00,3.03D
+192.168.3.60,Dev-3.03E,pdu,100,100,rack,ZONE-X,unknown,X,00,3.03E
+192.168.3.60,Dev-3.03F,pdu,100,100,rack,ZONE-X,unknown,X,00,3.03F
+192.168.3.61,Dev-3.03G,pdu,100,100,rack,ZONE-X,unknown,X,00,3.03G
+192.168.3.61,Dev-3.03H,pdu,100,100,rack,ZONE-X,unknown,X,00,3.03H
+192.168.3.62,Dev-3.03I,pdu,100,100,rack,ZONE-X,unknown,X,00,3.03I
+192.168.3.62,Dev-3.03J,pdu,100,100,rack,ZONE-X,unknown,X,00,3.03J
+192.168.3.63,Dev-3.03K,pdu,100,100,rack,ZONE-X,unknown,X,00,3.03K
+192.168.3.63,Dev-3.03L,pdu,100,100,rack,ZONE-X,unknown,X,00,3.03L
+192.168.3.64,Dev-3.03M,pdu,100,100,rack,ZONE-X,unknown,X,00,3.03M
+192.168.3.64,Dev-3.03N,pdu,100,100,rack,ZONE-X,unknown,X,00,3.03N
+192.168.3.65,Dev-3.03O,pdu,100,100,rack,ZONE-X,unknown,X,00,3.03O
+192.168.3.65,Dev-3.03P,pdu,100,100,rack,ZONE-X,unknown,X,00,3.03P
+192.168.3.66,Dev-3.03Q,pdu,100,100,rack,ZONE-X,unknown,X,00,3.03Q
+192.168.3.66,Dev-3.03R,pdu,100,100,rack,ZONE-X,unknown,X,00,3.03R
+192.168.3.67,Dev-3.04A,pdu,100,100,rack,ZONE-X,unknown,X,00,3.04A
+192.168.3.67,Dev-3.04B,pdu,100,100,rack,ZONE-X,unknown,X,00,3.04B
+192.168.3.68,Dev-3.04C,pdu,100,100,rack,ZONE-X,unknown,X,00,3.04C
+192.168.3.68,Dev-3.04D,pdu,100,100,rack,ZONE-X,unknown,X,00,3.04D
+192.168.3.69,Dev-3.04E,pdu,100,100,rack,ZONE-X,unknown,X,00,3.04E
+192.168.3.69,Dev-3.04F,pdu,100,100,rack,ZONE-X,unknown,X,00,3.04F
+192.168.3.70,Dev-3.04G,pdu,100,100,rack,ZONE-X,unknown,X,00,3.04G
+192.168.3.70,Dev-3.04H,pdu,100,100,rack,ZONE-X,unknown,X,00,3.04H
+192.168.3.71,Dev-3.04I,pdu,100,100,rack,ZONE-X,unknown,X,00,3.04I
+192.168.3.71,Dev-3.04J,pdu,100,100,rack,ZONE-X,unknown,X,00,3.04J
+192.168.3.72,Dev-3.04K,pdu,100,100,rack,ZONE-X,unknown,X,00,3.04K
+192.168.3.72,Dev-3.04L,pdu,100,100,rack,ZONE-X,unknown,X,00,3.04L
+192.168.3.73,Dev-3.04M,pdu,100,100,rack,ZONE-X,unknown,X,00,3.04M
+192.168.3.73,Dev-3.04N,pdu,100,100,rack,ZONE-X,unknown,X,00,3.04N
+192.168.3.74,Dev-3.04O,pdu,100,100,rack,ZONE-X,unknown,X,00,3.04O
+192.168.3.74,Dev-3.04P,pdu,100,100,rack,ZONE-X,unknown,X,00,3.04P
+192.168.3.75,Dev-3.04Q,pdu,100,100,rack,ZONE-X,unknown,X,00,3.04Q
+192.168.3.75,Dev-3.04R,pdu,100,100,rack,ZONE-X,unknown,X,00,3.04R
