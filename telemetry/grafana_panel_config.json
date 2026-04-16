@@ -1,0 +1,166 @@
+{
+  "__comment": "VM-TRAPPER · Grafana ACE.SVG Panel — Value Mappings & Thresholds",
+
+  "panel_config": {
+    "type": "aceiot-svg-panel",
+    "title": "DC01 · Thermal Digital Twin",
+    "datasource": {
+      "type": "influxdb",
+      "uid": "influxdb-datacenter"
+    },
+    "description": "Real-time spatial temperature map. SVG element IDs map 1:1 to sensor_id tags in InfluxDB."
+  },
+
+  "svg_binding_rules": {
+    "_comment": "Each <rect>, <circle>, or <path> in the SVG floor plan MUST have an XML id attribute that exactly matches the svg_element_id tag stored in InfluxDB. Example: <rect id='sensor_a01_inlet' ... />",
+    "id_source_tag": "svg_element_id",
+    "value_field": "temperature_c",
+    "color_attribute": "fill",
+    "tooltip_template": "${sensor_id}\n${temperature_c}°C\nZone: ${zone} | Row ${row}-${rack_number}"
+  },
+
+  "value_mappings_temperature": {
+    "_comment": "Strict thermodynamic color thresholds based on ASHRAE TC 9.9 guidelines",
+    "thresholds": [
+      {
+        "value": null,
+        "color": "#3a3a4a",
+        "label": "No Data",
+        "opacity": 0.3
+      },
+      {
+        "value": 18,
+        "color": "#0077B6",
+        "label": "Sub-Optimal (Cold)",
+        "description": "Below recommended inlet range. Check CRAC over-cooling."
+      },
+      {
+        "value": 20,
+        "color": "#00B4D8",
+        "label": "Optimal (Cold Aisle)",
+        "description": "Ideal cold-aisle inlet temperature per ASHRAE A1 class."
+      },
+      {
+        "value": 22,
+        "color": "#48CAE4",
+        "label": "Optimal"
+      },
+      {
+        "value": 24,
+        "color": "#2DC653",
+        "label": "Thermal Balance",
+        "description": "Perfect equilibrium between cooling capacity and IT load."
+      },
+      {
+        "value": 26,
+        "color": "#B5E48C",
+        "label": "Acceptable"
+      },
+      {
+        "value": 28,
+        "color": "#FFBA08",
+        "label": "Transition / Warning",
+        "description": "Approaching upper recommended limit. Investigate airflow bypass."
+      },
+      {
+        "value": 30,
+        "color": "#F48C06",
+        "label": "Elevated"
+      },
+      {
+        "value": 32,
+        "color": "#D00000",
+        "label": "Critical Alarm",
+        "description": "Above ASHRAE recommended max. Immediate investigation required."
+      },
+      {
+        "value": 35,
+        "color": "#9D0208",
+        "label": "Severe"
+      },
+      {
+        "value": 40,
+        "color": "#370617",
+        "label": "Emergency Shutdown Zone",
+        "description": "Risk of hardware damage. Trigger emergency cooling protocol."
+      }
+    ],
+    "gradient_mode": "continuous",
+    "unit": "°C"
+  },
+
+  "value_mappings_humidity": {
+    "thresholds": [
+      { "value": 20,  "color": "#FFBA08", "label": "Too Dry — ESD Risk" },
+      { "value": 40,  "color": "#2DC653", "label": "Optimal" },
+      { "value": 60,  "color": "#2DC653", "label": "Acceptable" },
+      { "value": 70,  "color": "#FFBA08", "label": "High — Condensation Risk" },
+      { "value": 80,  "color": "#D00000", "label": "Critical — Moisture Damage" }
+    ],
+    "unit": "%RH"
+  },
+
+  "value_mappings_power": {
+    "thresholds": [
+      { "value": 0,     "color": "#3a3a4a", "label": "Idle" },
+      { "value": 1000,  "color": "#48CAE4", "label": "Low Load" },
+      { "value": 3000,  "color": "#2DC653", "label": "Normal" },
+      { "value": 5000,  "color": "#FFBA08", "label": "High Load" },
+      { "value": 7000,  "color": "#F48C06", "label": "Near Capacity" },
+      { "value": 9000,  "color": "#D00000", "label": "Overloaded" }
+    ],
+    "unit": "W"
+  },
+
+  "dashboard_variables": [
+    {
+      "name": "zone",
+      "type": "custom",
+      "options": ["ALL", "ZONE-A", "ZONE-B"],
+      "default": "ALL"
+    },
+    {
+      "name": "metric",
+      "type": "custom",
+      "options": ["temperature_c", "humidity_rh", "power_w"],
+      "default": "temperature_c"
+    },
+    {
+      "name": "time_range",
+      "type": "interval",
+      "options": ["5m", "15m", "1h", "6h", "24h"],
+      "default": "10m"
+    }
+  ],
+
+  "alert_rules": [
+    {
+      "name": "Temperature Critical",
+      "condition": "temperature_c >= 32",
+      "for": "2m",
+      "severity": "critical",
+      "notification_channel": "ops-pagerduty"
+    },
+    {
+      "name": "Temperature Warning",
+      "condition": "temperature_c >= 28",
+      "for": "5m",
+      "severity": "warning",
+      "notification_channel": "ops-slack"
+    },
+    {
+      "name": "Humidity Low (ESD Risk)",
+      "condition": "humidity_rh < 20",
+      "for": "10m",
+      "severity": "warning",
+      "notification_channel": "ops-slack"
+    },
+    {
+      "name": "PDU Overload",
+      "condition": "power_w >= 9000",
+      "for": "1m",
+      "severity": "critical",
+      "notification_channel": "ops-pagerduty"
+    }
+  ]
+}
